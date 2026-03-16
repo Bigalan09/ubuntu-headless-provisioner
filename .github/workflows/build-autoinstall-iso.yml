@@ -1,0 +1,87 @@
+---
+name: Build Ubuntu Autoinstall ISO
+
+on:
+  workflow_dispatch:
+    inputs:
+      hostname:
+        description: "Hostname for the target device"
+        required: true
+        default: "node01"
+      ubuntu_version:
+        description: "Ubuntu Server version (e.g. 24.04.1)"
+        required: true
+        default: "24.04.1"
+      iso_url:
+        description: "Optional custom ISO download URL (leave empty for default)"
+        required: false
+        default: ""
+      username:
+        description: "Default admin username"
+        required: true
+        default: "admin"
+      artifact_name:
+        description: "Base name for the output artefact"
+        required: false
+        default: "ubuntu-headless"
+
+permissions:
+  contents: read
+
+jobs:
+  build-iso:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install required packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            xorriso \
+            p7zip-full \
+            rsync \
+            genisoimage \
+            curl \
+            jq \
+            gettext-base
+
+      - name: Determine ISO URL
+        id: iso-url
+        run: |
+          if [ -n "${{ github.event.inputs.iso_url }}" ]; then
+            echo "url=${{ github.event.inputs.iso_url }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "url=https://releases.ubuntu.com/${{ github.event.inputs.ubuntu_version }}/ubuntu-${{ github.event.inputs.ubuntu_version }}-live-server-amd64.iso" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build autoinstall ISO
+        env:
+          HOSTNAME: ${{ github.event.inputs.hostname }}
+          UBUNTU_VERSION: ${{ github.event.inputs.ubuntu_version }}
+          ISO_URL: ${{ steps.iso-url.outputs.url }}
+          USERNAME: ${{ github.event.inputs.username }}
+          SSH_PUBLIC_KEY: ${{ secrets.SSH_PUBLIC_KEY }}
+          USER_PASSWORD_HASH: ${{ secrets.USER_PASSWORD_HASH }}
+          TAILSCALE_AUTHKEY: ${{ secrets.TAILSCALE_AUTHKEY }}
+        run: |
+          chmod +x scripts/build-iso.sh
+          sudo -E scripts/build-iso.sh
+
+      - name: Generate artefact filename
+        id: artifact
+        run: |
+          VERSION="${{ github.event.inputs.ubuntu_version }}"
+          MAJOR_MINOR="${VERSION%.*}"
+          NAME="${{ github.event.inputs.artifact_name }}-${{ github.event.inputs.hostname }}-${MAJOR_MINOR}"
+          echo "name=${NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload ISO artefact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: |
+            output/*.iso
+            output/*.sha256
+          retention-days: 14
