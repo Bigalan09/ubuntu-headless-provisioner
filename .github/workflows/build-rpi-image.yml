@@ -1,0 +1,92 @@
+---
+name: Build Raspberry Pi Image
+
+on:
+  workflow_dispatch:
+    inputs:
+      hostname:
+        description: "Hostname for the target device"
+        required: true
+        default: "rpi01"
+      ubuntu_version:
+        description: "Ubuntu Server version for Raspberry Pi (e.g. 24.04.1)"
+        required: true
+        default: "24.04.1"
+      username:
+        description: "Default admin username"
+        required: true
+        default: "admin"
+      artifact_name:
+        description: "Base name for the output artefact"
+        required: false
+        default: "ubuntu-rpi"
+      kubernetes_role:
+        description: "Kubernetes role for this node: none, server, or agent"
+        required: false
+        default: "none"
+        type: choice
+        options:
+          - none
+          - server
+          - agent
+      k3s_server_url:
+        description: "K3s server URL for agent nodes (e.g. https://192.168.1.10:6443)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build-rpi-image:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install required packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            curl \
+            xz-utils \
+            gettext-base
+
+      - name: Determine image URL
+        id: img-url
+        run: |
+          echo "url=https://cdimage.ubuntu.com/releases/${{ github.event.inputs.ubuntu_version }}/release/ubuntu-${{ github.event.inputs.ubuntu_version }}-preinstalled-server-arm64+raspi.img.xz" >> "$GITHUB_OUTPUT"
+
+      - name: Build Raspberry Pi image
+        env:
+          HOSTNAME: ${{ github.event.inputs.hostname }}
+          UBUNTU_VERSION: ${{ github.event.inputs.ubuntu_version }}
+          IMG_URL: ${{ steps.img-url.outputs.url }}
+          USERNAME: ${{ github.event.inputs.username }}
+          SSH_PUBLIC_KEY: ${{ secrets.SSH_PUBLIC_KEY }}
+          USER_PASSWORD_HASH: ${{ secrets.USER_PASSWORD_HASH }}
+          TAILSCALE_AUTHKEY: ${{ secrets.TAILSCALE_AUTHKEY }}
+          KUBERNETES_ROLE: ${{ github.event.inputs.kubernetes_role }}
+          K3S_SERVER_URL: ${{ github.event.inputs.k3s_server_url }}
+          K3S_TOKEN: ${{ secrets.K3S_TOKEN }}
+          RANCHER_REGISTRATION_URL: ${{ secrets.RANCHER_REGISTRATION_URL }}
+        run: |
+          chmod +x scripts/build-rpi-image.sh
+          sudo -E scripts/build-rpi-image.sh
+
+      - name: Generate artefact filename
+        id: artifact
+        run: |
+          VERSION="${{ github.event.inputs.ubuntu_version }}"
+          MAJOR_MINOR="${VERSION%.*}"
+          NAME="${{ github.event.inputs.artifact_name }}-${{ github.event.inputs.hostname }}-${MAJOR_MINOR}"
+          echo "name=${NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload image artefact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: |
+            output/*.img
+            output/*.sha256
+          retention-days: 14
