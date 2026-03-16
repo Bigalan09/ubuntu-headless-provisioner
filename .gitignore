@@ -3,9 +3,14 @@ output/
 *.iso
 *.sha256
 
-# Extracted ISO contents
+# Extracted ISO contents and build working directories
 iso_extract/
 iso_tmp/
+rpi_tmp/
+
+# Raspberry Pi images
+*.img
+*.img.xz
 
 # OS files
 .DS_Store
