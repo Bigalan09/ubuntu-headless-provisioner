@@ -9,7 +9,7 @@ users:
   - name: ${USERNAME}
     gecos: Admin User
     sudo: ALL=(ALL) NOPASSWD:ALL
-    groups: [sudo, adm, docker]
+    groups: [sudo, adm]
     shell: /bin/bash
     lock_passwd: false
     passwd: "${USER_PASSWORD_HASH}"
@@ -22,17 +22,11 @@ package_update: true
 package_upgrade: true
 
 packages:
-  - docker.io
-  - docker-compose-plugin
   - tailscale
   - git
   - htop
   - unattended-upgrades
-  - python3
-  - python3-pip
   - curl
-  - wget
-  - net-tools
 
 write_files:
   - path: /etc/systemd/system/elemental-register.service
@@ -56,7 +50,6 @@ write_files:
       WantedBy=multi-user.target
 
 runcmd:
-  - systemctl enable docker
   - systemctl enable tailscaled
   - systemctl enable ssh
   - systemctl enable unattended-upgrades

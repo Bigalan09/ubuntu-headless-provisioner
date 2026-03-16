@@ -32,20 +32,13 @@ autoinstall:
   package_upgrade: true
 
   packages:
-    - docker.io
-    - docker-compose-plugin
     - tailscale
     - git
     - htop
     - unattended-upgrades
-    - python3
-    - python3-pip
     - curl
-    - wget
-    - net-tools
 
   late-commands:
-    - curtin in-target --target=/target -- systemctl enable docker
     - curtin in-target --target=/target -- systemctl enable tailscaled
     - curtin in-target --target=/target -- systemctl enable ssh
     - curtin in-target --target=/target -- systemctl enable unattended-upgrades
