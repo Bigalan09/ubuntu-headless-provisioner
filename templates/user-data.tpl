@@ -51,7 +51,9 @@ autoinstall:
     - curtin in-target --target=/target -- systemctl enable unattended-upgrades
     - |
       if [ -n "${TAILSCALE_AUTHKEY}" ]; then
-        curtin in-target --target=/target -- bash -c "tailscale up --authkey=${TAILSCALE_AUTHKEY}"
+        printf '%s' "${TAILSCALE_AUTHKEY}" > /target/tmp/ts-authkey
+        chmod 600 /target/tmp/ts-authkey
+        curtin in-target --target=/target -- bash -c 'tailscale up --authkey="$(cat /tmp/ts-authkey)" && rm -f /tmp/ts-authkey'
       fi
     - curtin in-target --target=/target -- bash -c 'echo "Provisioned by GitHub Actions on $(date -u +%Y-%m-%dT%H:%M:%SZ)" > /etc/provisioned-by-github-actions'
 

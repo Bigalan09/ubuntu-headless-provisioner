@@ -25,6 +25,9 @@ on:
         required: false
         default: "ubuntu-headless"
 
+permissions:
+  contents: read
+
 jobs:
   build-iso:
     runs-on: ubuntu-latest
