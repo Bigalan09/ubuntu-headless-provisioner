@@ -1,0 +1,26 @@
+# Build output
+output/
+*.iso
+*.sha256
+
+# Extracted ISO contents
+iso_extract/
+iso_tmp/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor files
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Environment files
+.env
+*.env
+
+# Temporary files
+tmp/
