@@ -1,6 +1,6 @@
 # ubuntu-headless-provisioner
 
-Builds reproducible Ubuntu Server images for zero-interaction provisioning of headless K3s cluster nodes. GitHub Actions generates bootable installer images that install Ubuntu, configure SSH, enrol with Tailscale, and automatically provision K3s server or agent nodes.
+Builds Ubuntu Server autoinstall ISOs and Ubuntu device images for zero-interaction provisioning of headless devices. GitHub Actions generates bootable installer artefacts that install Ubuntu, configure SSH, enrol with Tailscale, and optionally bootstrap K3s cluster nodes.
 
 Two workflows are provided:
 
@@ -14,7 +14,6 @@ Two workflows are provided:
 3. Creates an admin user with SSH key authentication.
 4. Installs essential packages (Tailscale, Git, htop, curl, unattended-upgrades).
 5. Optionally installs K3s and joins the cluster as a server or agent node.
-6. Optionally registers the node with Rancher Elemental for managed OS lifecycle.
 
 > The target Ubuntu version is **24.04 LTS** by default.
 
@@ -55,7 +54,6 @@ Go to **Settings → Secrets and variables → Actions** and add:
 | `USER_PASSWORD_HASH` | Yes | SHA-512 hashed password. Generate with `mkpasswd -m sha-512`. |
 | `TAILSCALE_AUTHKEY` | No | Tailscale auth key. If omitted, Tailscale is installed but not enrolled. |
 | `K3S_TOKEN` | No | Shared cluster token. Use the same value for all nodes. Generate with `openssl rand -hex 32`. |
-| `RANCHER_REGISTRATION_URL` | No | Rancher Elemental `MachineRegistration` URL. |
 
 ```bash
 # Generate a password hash (requires the whois package)
@@ -149,16 +147,6 @@ sudo k3s kubectl get nodes
 
 You can mix x86-64 and ARM64 nodes in the same cluster using the same `K3S_TOKEN`.
 
-## Rancher Elemental (optional)
-
-[Rancher Elemental](https://elemental.docs.rancher.com) provides centralised OS lifecycle management. To enable it:
-
-1. Create a `MachineRegistration` in Rancher Manager and copy its URL.
-2. Store the URL as the `RANCHER_REGISTRATION_URL` secret.
-3. Build node images — on first boot each node registers itself automatically.
-
-> You can enable both K3s and Rancher Elemental together by setting `kubernetes_role` **and** `RANCHER_REGISTRATION_URL`.
-
 ## Installed packages
 
 | Package | Purpose |
@@ -179,7 +167,6 @@ K3s is installed separately by the [official installer](https://get.k3s.io) and 
 | `ssh` | Always |
 | `unattended-upgrades` | Always |
 | `k3s` / `k3s-agent` | When `kubernetes_role` is `server` / `agent` |
-| `elemental-register` | When `RANCHER_REGISTRATION_URL` is set |
 
 ## Security notes
 

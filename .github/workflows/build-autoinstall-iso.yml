@@ -81,7 +81,6 @@ jobs:
           KUBERNETES_ROLE: ${{ github.event.inputs.kubernetes_role }}
           K3S_SERVER_URL: ${{ github.event.inputs.k3s_server_url }}
           K3S_TOKEN: ${{ secrets.K3S_TOKEN }}
-          RANCHER_REGISTRATION_URL: ${{ secrets.RANCHER_REGISTRATION_URL }}
         run: |
           chmod +x scripts/build-iso.sh
           sudo -E scripts/build-iso.sh

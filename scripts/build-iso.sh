@@ -45,7 +45,6 @@ TAILSCALE_AUTHKEY="${TAILSCALE_AUTHKEY:-}"
 KUBERNETES_ROLE="${KUBERNETES_ROLE:-none}"
 K3S_SERVER_URL="${K3S_SERVER_URL:-}"
 K3S_TOKEN="${K3S_TOKEN:-}"
-RANCHER_REGISTRATION_URL="${RANCHER_REGISTRATION_URL:-}"
 
 echo "==> Configuration"
 echo "    Hostname          : ${HOSTNAME}"
@@ -56,7 +55,6 @@ echo "    Tailscale key     : ${TAILSCALE_AUTHKEY:+(provided)}"
 echo "    Kubernetes role   : ${KUBERNETES_ROLE}"
 echo "    K3s server URL    : ${K3S_SERVER_URL:-none}"
 echo "    K3s token         : ${K3S_TOKEN:+(provided)}"
-echo "    Rancher Elemental : ${RANCHER_REGISTRATION_URL:+(provided)}"
 
 ###############################################################################
 # Prepare directories
@@ -88,12 +86,11 @@ chmod -R u+w "${EXTRACT_DIR}"
 echo "==> Rendering cloud-init templates …"
 
 export HOSTNAME USERNAME SSH_PUBLIC_KEY USER_PASSWORD_HASH \
-       TAILSCALE_AUTHKEY KUBERNETES_ROLE K3S_SERVER_URL K3S_TOKEN \
-       RANCHER_REGISTRATION_URL
+       TAILSCALE_AUTHKEY KUBERNETES_ROLE K3S_SERVER_URL K3S_TOKEN
 
 # Substitute only the known build-time variables; all other ${...} patterns
 # (e.g. shell variables inside runcmd scripts) are left untouched.
-ENVSUBST_VARS='${HOSTNAME} ${USERNAME} ${SSH_PUBLIC_KEY} ${USER_PASSWORD_HASH} ${TAILSCALE_AUTHKEY} ${KUBERNETES_ROLE} ${K3S_SERVER_URL} ${K3S_TOKEN} ${RANCHER_REGISTRATION_URL}'
+ENVSUBST_VARS='${HOSTNAME} ${USERNAME} ${SSH_PUBLIC_KEY} ${USER_PASSWORD_HASH} ${TAILSCALE_AUTHKEY} ${KUBERNETES_ROLE} ${K3S_SERVER_URL} ${K3S_TOKEN}'
 
 envsubst "${ENVSUBST_VARS}" < "${TEMPLATE_DIR}/user-data.tpl" > "${NOCLOUD_DIR}/user-data"
 envsubst "${ENVSUBST_VARS}" < "${TEMPLATE_DIR}/meta-data.tpl"  > "${NOCLOUD_DIR}/meta-data"
